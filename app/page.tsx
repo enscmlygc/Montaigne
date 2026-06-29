@@ -29,7 +29,8 @@ type ModalState =
 
 export default function Home() {
   const { identity, setIdentity, ready } = useIdentity();
-  const { store, mode, issues, comments, loading, error } = useAppData();
+  const { store, mode, issues, comments, loading, error, refresh } =
+    useAppData();
 
   const [view, setView] = useState<ViewId>("kanban");
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
@@ -64,8 +65,11 @@ export default function Home() {
   );
 
   // --- Aksiyonlar ---
+  // Her mutasyondan sonra refresh(): demo modda zaten anında; Supabase modda
+  // realtime gecikse/eksik kurulsa bile arayüz hemen güncel kalır.
   const handleCreate = async (data: NewIssueInput) => {
     const created = await store.createIssue(data);
+    await refresh();
     setModal(null);
     setSelectedId(created.id);
   };
@@ -83,20 +87,25 @@ export default function Home() {
       amount: data.amount ?? null,
     };
     await store.updateIssue(modal.issue.id, patch);
+    await refresh();
     setModal(null);
   };
 
-  const handleUpdate = (id: string, patch: IssuePatch) =>
-    store.updateIssue(id, patch);
+  const handleUpdate = async (id: string, patch: IssuePatch) => {
+    await store.updateIssue(id, patch);
+    await refresh();
+  };
 
   const handleDelete = async (id: string) => {
     await store.deleteIssue(id);
+    await refresh();
     setSelectedId(null);
   };
 
-  const handleAddComment = (issueId: string, body: string) => {
+  const handleAddComment = async (issueId: string, body: string) => {
     if (!identity) return;
-    return store.addComment(issueId, identity, body);
+    await store.addComment(issueId, identity, body);
+    await refresh();
   };
 
   // --- Render guard'ları ---

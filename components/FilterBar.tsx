@@ -64,7 +64,7 @@ export function FilterBar({
               className={`chip border transition ${
                 on
                   ? `${c.solid} border-transparent`
-                  : `bg-white ${c.text} ${c.border} hover:${c.bg}`
+                  : `bg-white ${c.text} ${c.border} hover:bg-slate-50`
               }`}
               title={c.label}
             >

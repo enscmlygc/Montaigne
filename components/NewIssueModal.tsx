@@ -60,6 +60,7 @@ export function NewIssueModal({
 
   const submit = () => {
     if (!title.trim()) return;
+    const parsedAmount = Number(amount);
     onSubmit({
       title: title.trim(),
       description: description.trim(),
@@ -68,7 +69,8 @@ export function NewIssueModal({
       assignee,
       priority,
       due_date: dueDate || null,
-      amount: amount.trim() ? Number(amount) : null,
+      amount:
+        amount.trim() && !Number.isNaN(parsedAmount) ? parsedAmount : null,
       created_by: initial?.created_by ?? currentUser,
     });
   };
