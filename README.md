@@ -81,6 +81,65 @@ idealdir; ama veriler yalnızca o tarayıcıda kalır, ortak olmaz.
 
 ---
 
+## 🏗️ Autodesk Forma / ACC "Data Management" entegrasyonu
+
+`/forma` sayfası, Autodesk Construction Cloud (ACC) / Forma **Data Management**
+(Autodesk Docs) alanındaki **dosya ve klasörleri** doğrudan uygulama içinden
+gezmenizi ve indirmenizi sağlar. Erişim, Autodesk Platform Services (APS)
+**Data Management API** üzerinden **3-legged OAuth** ile yapılır; yani yalnızca
+**sizin Autodesk hesabınızın görebildiği** projeler listelenir.
+
+> Bu bölüm isteğe bağlıdır. APS değişkenleri tanımlı değilse uygulamanın geri
+> kalanı normal çalışır; yalnızca `/forma` sayfası "APS yapılandırılmadı" uyarısı
+> gösterir.
+
+### Kurulum
+
+1. **APS uygulaması oluşturun:** <https://aps.autodesk.com/myapps> →
+   **Create App** → API olarak **Data Management** seçin.
+2. **Callback (redirect) URL** ekleyin:
+   - Yerel geliştirme: `http://localhost:3000/api/aps/callback`
+   - Üretim: `https://ALAN-ADINIZ/api/aps/callback`
+3. **Client ID / Secret** değerlerini `.env.local` dosyasına yazın:
+
+   ```env
+   APS_CLIENT_ID=...
+   APS_CLIENT_SECRET=...
+   APS_CALLBACK_URL=http://localhost:3000/api/aps/callback
+   ```
+
+4. **ACC hesabında yetkilendirin (önemli):** ACC/BIM 360 proje verisine erişim
+   için, uygulamanın **Client ID**'si ilgili ACC hesabına eklenmelidir:
+   **Account Admin → Settings → Custom Integrations → Add** ve Client ID'yi girin.
+   Bu adım atlanırsa OAuth başarılı olsa bile hub/proje listesi **boş** gelir.
+5. `npm run dev` → tarayıcıda <http://localhost:3000/forma> açın →
+   **"Autodesk ile bağlan"** deyin.
+
+### Nasıl çalışır?
+
+- **`lib/aps.ts`** — APS Authentication (v2) + Data Management API istemcisi
+  (hub → proje → klasör → dosya, ve imzalı indirme bağlantısı). Yalnızca sunucuda çalışır.
+- **`lib/apsSession.ts`** — token'ları `httpOnly` cookie içinde tutar, süresi
+  dolunca refresh token ile sessizce yeniler.
+- **`app/api/aps/*`** — OAuth (`login`, `callback`, `logout`, `status`) ve veri
+  uçları (`hubs`, `projects`, `contents`, `download`).
+- **`app/forma/page.tsx`** — bağlan, gez, indir arayüzü. Paylaşılan bağlantıdaki
+  klasör (`.../projects/d6a41a46-…?folderUrn=urn:adsk.wipprod:fs.folder:co.2sKy0V6SS…`)
+  için **"Paylaşılan klasör"** tek-tık kısayolu içerir.
+
+> **Kimlikler hakkında:** ACC arayüzündeki proje kimliği (ör. `d6a41a46-…`) Data
+> Management API'de `b.` önekiyle kullanılır (`b.d6a41a46-…`); kod bunu otomatik
+> ekler. Klasör kimlikleri ise URL'deki `folderUrn` (ör.
+> `urn:adsk.wipprod:fs.folder:co.…`) ile aynıdır.
+
+### Vercel'de
+
+`APS_CLIENT_ID`, `APS_CLIENT_SECRET` ve `APS_CALLBACK_URL` (üretim callback'i)
+değerlerini **Environment Variables** kısmına ekleyin; APS uygulamasının callback
+listesine de aynı üretim adresini eklemeyi unutmayın.
+
+---
+
 ## 🔐 Güvenlik notu
 
 Bu sürüm, iki kişilik özel kullanım için anonim anahtarla okuma/yazmaya izin
